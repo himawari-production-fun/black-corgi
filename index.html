@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <title>🐶 黑柯基 🐾</title>
+    <style>
+      body {
+        font-family: system-ui, sans-serif;
+        max-width: 1000px;
+        margin: 40px auto;
+        padding: 0 16px;
+      }
+      label {
+        font-weight: bold;
+        display: block;
+        margin-top: 16px;
+      }
+      input {
+        width: 90%;
+        padding: 8px;
+        margin-top: 4px;
+      }
+      button {
+        margin-top: 8px;
+        padding: 6px 12px;
+        cursor: pointer;
+      }
+      h2 {
+        margin-top: 40px;
+      }
+      pre {
+        background: #f5f5f5;
+        padding: 12px;
+        white-space: pre-wrap;
+        word-break: break-all;
+      }
+      .bookmark {
+        display: inline-block;
+        margin-top: 6px;
+        margin-right: 8px;
+        padding: 6px 10px;
+        background: #e0e0e0;
+        text-decoration: none;
+        color: #000;
+        border-radius: 4px;
+        cursor: grab;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>🐶 黑柯基🐾</h1>
+    僅提供學術交流與測試，不對使用者行為與後果負責
+
+    <label>你的名字</label>
+    <input id="toText" />
+
+    <label>票上的名字</label>
+    <input id="fromText" />
+
+    <br />
+    <button onclick="generate()">產生</button>
+
+    <script>
+      const ZWSP = "\u200B";
+
+      function escReg(s) {
+        return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      }
+      function escJS(s) {
+        return s
+          .replace(/\\/g, "\\\\")
+          .replace(/"/g, '\\"')
+          .replace(/\n/g, "\\n");
+      }
+      function copy(id) {
+        navigator.clipboard.writeText(document.getElementById(id).textContent);
+      }
+    </script>
+
+    <!-- ===== V2 ===== -->
+    <h2>ver.H</h2>
+    <pre id="v2"></pre>
+    <a id="v2link" class="bookmark">拖曳到書籤直接用</a>
+    <button onclick="copy('v2')">一鍵複製</button>
+
+    <!-- ===== V3 ===== -->
+    <h2>ver.61.1</h2>
+    <p>在 DOM tree 指定位置裡面改字</p>
+    <pre id="v3"></pre>
+    <a id="v3link" class="bookmark">拖曳到書籤直接用</a>
+    <button onclick="copy('v3')">一鍵複製</button>
+
+    <h2>ver.61.2</h2>
+    <p>在 DOM 裡面找指定字串，將其替換為指定字串</p>
+    <p>需要票上的名字</p>
+    <pre id="v4"></pre>
+    <a id="v4link" class="bookmark">拖曳到書籤直接用</a>
+    <button onclick="copy('v4')">一鍵複製</button>
+
+    <!-- ===== UserScript ===== -->
+    <h2>UserScript ver.61.1</h2>
+    <p>需要票上的名字</p>
+    <pre id="us"></pre>
+    <button onclick="copy('us')">一鍵複製</button>
+
+    <script>
+      function generate() {
+        const from = document.getElementById("fromText").value;
+        const to = document.getElementById("toText").value;
+
+        const toZW = to + ZWSP; // ZERO WIDTH SPACE 捅穿 btoa
+        const f = escReg(from);
+        const t = escJS(toZW);
+
+        const v2 = `javascript:(()=>{const T="${t}";try{window.__guraObs&&window.__guraObs.disconnect()}catch(e){};const S=q=>{const e=document.querySelector(q);e&&e.textContent.trim()!==T&&(e.textContent=T)};const F=()=>{S(".admin-guest-ticket > div");S("h5.text-success")};F();const O=new MutationObserver(F);O.observe(document.body,{childList:true,subtree:true});window.__guraObs=O})();`;
+
+        const v3 = `javascript:!function(){let e=document.querySelector(".admin-guest-ticket > div")?.textContent.trim()||"${t}";function r(){let n=document.body.getElementsByTagName("*"),g=RegExp(e,"gi");for(let i of n)for(let c of i.childNodes)3===c.nodeType&&g.test(c.nodeValue)&&(c.nodeValue=c.nodeValue.replace(g,"${t}"))}r(),new MutationObserver(r).observe(document.body,{childList:true,subtree:true})}();`;
+
+        const v4 = `javascript:(function(){let e="${f}",t="${t}";document.querySelector(".admin-guest-ticket > div")&&(e=document.querySelector(".admin-guest-ticket > div").textContent.trim());function r(){let n=document.body.getElementsByTagName("*"),g=RegExp(e,"gi");for(let i of n)for(let c of i.childNodes)3===c.nodeType&&g.test(c.nodeValue)&&(c.nodeValue=c.nodeValue.replace(g,t))}r(),new MutationObserver(r).observe(document.body,{childList:true,subtree:true})})();`;
+
+        const us = `// ==UserScript==
+// @name         holo7fes
+// @description  holo7fes project X
+// @author       X
+// @version      2.0.0
+// @match        *://*/*
+// @grant        none
+// @inject-into  content
+// ==/UserScript==
+
+(function () {
+  let e = "${escJS(from)}";
+  let t = "${t}";
+
+  if (document.querySelector(".admin-guest-ticket > div")) {
+    e = document.querySelector(".admin-guest-ticket > div").textContent.trim();
+  }
+
+  function replaceText() {
+    let elements = document.body.getElementsByTagName("*");
+    let regex = new RegExp(e, "gi");
+    for (let element of elements) {
+      for (let childNode of element.childNodes) {
+        if (childNode.nodeType === 3 && regex.test(childNode.nodeValue)) {
+          childNode.nodeValue = childNode.nodeValue.replace(regex, t);
+        }
+      }
+    }
+  }
+
+  new MutationObserver(replaceText)
+    .observe(document.body, { childList: true, subtree: true });
+})();`;
+
+        [
+          ["v2", v2],
+          ["v3", v3],
+          ["v4", v4],
+        ].forEach(([id, code]) => {
+          document.getElementById(id).textContent = code;
+          document.getElementById(id + "link").href = code;
+        });
+
+        document.getElementById("us").textContent = us;
+      }
+    </script>
+  </body>
+</html>
